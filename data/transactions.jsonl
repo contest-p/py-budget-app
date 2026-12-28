@@ -1,0 +1,4 @@
+{"id": "TX-000001", "type": "expense", "date": "2026-12-28", "amount": 5000, "category": "food", "memo": "실험용", "tags": []}
+{"id": "TX-000002", "type": "income", "date": "2026-12-28", "amount": 5000, "category": "food", "memo": "실험용", "tags": []}
+{"id": "TX-000003", "type": "income", "date": "2026-12-28", "amount": 1500, "category": "food", "memo": "실험용", "tags": []}
+{"id": "TX-000004", "type": "income", "date": "2026-12-28", "amount": 222, "category": "ㅎㅇ실험", "memo": "실험", "tags": []}
