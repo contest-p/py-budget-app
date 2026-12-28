@@ -10,7 +10,9 @@ from .commands import (
     run_add,
     run_backup,
     run_budget_list,
+    run_budget_remove,
     run_budget_set,
+    run_budget_update,
     run_category_add,
     run_category_list,
     run_category_remove,
@@ -102,6 +104,13 @@ def build_parser() -> argparse.ArgumentParser:
     set_.set_defaults(run=run_budget_set)
     budget_list = actions.add_parser("list", aliases=["목록"], parents=[common], help="정한 예산 보기")
     budget_list.set_defaults(run=run_budget_list)
+    budget_update = actions.add_parser("update", aliases=["수정"], parents=[common], help="예산 고치기")
+    budget_update.add_argument("--month", type=month_or_now, metavar="YYYY-MM", help="고칠 달 (비워 두면 목록에서 고름)")
+    budget_update.add_argument("--amount", type=parse_amount, metavar="금액", help="새 예산 금액")
+    budget_update.set_defaults(run=run_budget_update)
+    budget_remove = actions.add_parser("remove", aliases=["삭제"], parents=[common], help="예산 지우기")
+    budget_remove.add_argument("--month", type=month_or_now, metavar="YYYY-MM", help="지울 달 (비워 두면 목록에서 고름)")
+    budget_remove.set_defaults(run=run_budget_remove)
 
     category = commands.add_parser("category", aliases=["카테고리"], help="카테고리 관리")
     actions = category.add_subparsers(dest="action", required=True, metavar="<할 일>")

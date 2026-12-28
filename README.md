@@ -30,6 +30,8 @@ python -m budget_app <명령> [옵션]
 | 월별 요약 | `summary --month 2024-01 --top 3` | `용돈 요약` |
 | 예산 설정 | `budget set --month 2024-01 --amount 500000` | `용돈 예산 설정` |
 | 예산 조회 | `budget list` | `용돈 예산 목록` |
+| 예산 수정 | `budget update --month 2024-01 --amount 600000` | `용돈 예산 수정` |
+| 예산 삭제 | `budget remove --month 2024-01` | `용돈 예산 삭제` |
 | 카테고리 추가, 목록, 삭제 | `category add`, `category list`, `category remove` | `용돈 카테고리 추가`, `목록`, `삭제` |
 | 거래 수정 (대화형) | `update --id TX-000001` | `용돈 수정` |
 | 거래 삭제 | `delete --id TX-000001` | `용돈 삭제` |

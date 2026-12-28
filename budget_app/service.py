@@ -232,6 +232,12 @@ class BudgetService:
     def _next_id(self) -> str:
         return f"TX-{self._last_number() + 1:06d}"
 
+    def get_budget(self, month: str) -> int:
+        budgets = self.budgets.all()
+        if month not in budgets:
+            raise BudgetError(f"{month} 예산이 없습니다.", "budget set(예산 설정)으로 먼저 정해 주세요.")
+        return budgets[month]
+
     def get_rule(self, id: str) -> RecurringRule:
         for rule in self.rules.all():
             if rule.id == id:

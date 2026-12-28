@@ -33,3 +33,4 @@
 {"id": "TX-000033", "type": "expense", "date": "2026-12-26", "amount": 6500, "category": "food", "memo": "떡볶이", "tags": ["가데이터", "간식"]}
 {"id": "TX-000034", "type": "expense", "date": "2026-12-27", "amount": 10000, "category": "transport", "memo": "교통카드 추가 충전", "tags": ["가데이터"]}
 {"id": "TX-000035", "type": "expense", "date": "2026-12-28", "amount": 8900, "category": "food", "memo": "점심 냉면", "tags": ["가데이터", "점심"]}
+{"id": "TX-000036", "type": "expense", "date": "2026-12-28", "amount": 22, "category": "etc", "memo": "실험", "tags": []}

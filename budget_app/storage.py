@@ -144,8 +144,13 @@ class BudgetStore:
         except KeyError:
             raise self._file.broken_line() from None
 
+    def delete(self, months: set[str]) -> None:
+        self._save({m: a for m, a in self.all().items() if m not in months})
+
     def set(self, month: str, amount: int) -> None:
-        budgets = {**self.all(), month: amount}
+        self._save({**self.all(), month: amount})
+
+    def _save(self, budgets: dict[str, int]) -> None:
         self._file.rewrite({"month": m, "amount": a} for m, a in sorted(budgets.items()))
 
 

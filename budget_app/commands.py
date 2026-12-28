@@ -364,8 +364,60 @@ def run_budget_list(service: BudgetService, args: argparse.Namespace) -> None:
     budgets = service.budgets.all()
     if not budgets:
         print("설정된 예산이 없습니다. budget set 명령으로 정해 보세요.")
-    for month, amount in budgets.items():
-        print(f"{month} | {amount:,}원")
+    print_lines(budget_rows(budgets))
+
+
+def budget_rows(budgets: dict[str, int]) -> list[str]:
+    return [f"{month} | {amount:,}원" for month, amount in budgets.items()]
+
+
+def pick_months(service: BudgetService, multiple: bool) -> list[str]:
+    """예산을 정해 둔 달 가운데서 고르게 한다."""
+    if not can_use_menu():
+        month = ask_in_order({"month": ask_month})["month"]
+        service.get_budget(month)
+        return [month]
+    budgets = service.budgets.all()
+    if not budgets:
+        raise BudgetError("설정된 예산이 없습니다.", "budget set(예산 설정)으로 먼저 정해 주세요.")
+    months = list(budgets)
+    return [months[i] for i in pick(budget_rows(budgets), multiple)]
+
+
+@record_run
+def run_budget_update(service: BudgetService, args: argparse.Namespace) -> None:
+    amount = args.amount
+    while True:
+        month = args.month or pick_months(service, multiple=False)[0]
+        before = service.get_budget(month)
+        if amount is not None:
+            break
+        print(f"{month} 예산은 지금 {before:,}원입니다. 그만두려면 cancel을 입력하세요.")
+        try:
+            amount = ask("새 예산 금액(양수): ", parse_amount)
+            break
+        except GoBack:
+            continue
+    service.budgets.set(month, amount)
+    print(f"[수정 완료] {month} 예산 {before:,}원 -> {amount:,}원")
+
+
+@record_run
+def run_budget_remove(service: BudgetService, args: argparse.Namespace) -> None:
+    while True:
+        if args.month:
+            service.get_budget(args.month)
+            months = [args.month]
+            break
+        months = pick_months(service, multiple=True)
+        try:
+            confirm_delete(len(months))
+            break
+        except GoBack:
+            continue
+    service.budgets.delete(set(months))
+    for month in months:
+        print(f"[삭제 완료] {month} 예산 (거래 내역은 그대로 둡니다)")
 
 
 @record_run

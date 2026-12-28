@@ -71,7 +71,7 @@ class SampleTestCase(AppTestCase):
         if pid == 0:
             os.chdir(self.folder)
             os.environ["PYTHONPATH"] = str(ROOT)
-            os.execv(sys.executable, [sys.executable, "-m", "budget_app", command,
+            os.execv(sys.executable, [sys.executable, "-m", "budget_app", *command.split(),
                                       "--data-dir", str(self.data)])
         screen = b""
         deadline = time.monotonic() + 15
