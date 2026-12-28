@@ -2,12 +2,10 @@
 
 import json
 import os
-import sys
-import time
 import unittest
 
 from budget_app.picker import Key, Selection, windows_key
-from helper import ROOT, SampleTestCase
+from helper import SampleTestCase
 
 
 class SelectionTest(unittest.TestCase):
@@ -76,30 +74,6 @@ class SelectionTest(unittest.TestCase):
 @unittest.skipIf(os.name == "nt", "가짜 화면(pty)은 맥/리눅스에만 있다")
 class ScreenTest(SampleTestCase):
     """목록 순서(최신순): TX 4, 3, 5, 2, 1"""
-
-    def play(self, command: str, *keys: str) -> str:
-        import pty
-        import select
-        pid, fd = pty.fork()
-        if pid == 0:
-            os.chdir(ROOT)
-            os.execv(sys.executable, [sys.executable, "-m", "budget_app", command,
-                                      "--data-dir", str(self.data)])
-        screen = b""
-        deadline = time.monotonic() + 15
-        pending = list(keys)
-        try:
-            while time.monotonic() < deadline:
-                if select.select([fd], [], [], 0.15)[0]:
-                    screen += os.read(fd, 65536)
-                elif pending and screen:
-                    os.write(fd, pending.pop(0).encode())
-        except OSError:
-            pass  # 프로그램이 끝나 화면이 닫혔다.
-        else:
-            os.kill(pid, 9)
-        self.status = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
-        return screen.decode("utf-8", "replace")
 
     def left(self) -> list[str]:
         text = (self.data / "transactions.jsonl").read_text("utf-8")

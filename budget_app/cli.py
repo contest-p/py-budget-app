@@ -124,13 +124,13 @@ def build_parser() -> argparse.ArgumentParser:
         command.set_defaults(run=run)
 
     import_ = commands.add_parser("import", aliases=["가져오기"], parents=[common], help="CSV에서 거래 가져오기")
-    import_.add_argument("file", nargs="?", type=Path, metavar="파일", help="CSV 파일 (--from과 같음)")
+    import_.add_argument("file", nargs="?", type=Path, metavar="파일", help="CSV 파일 (비워 두면 목록에서 고름)")
     import_.add_argument("--from", dest="source", type=Path, metavar="파일", help="CSV 파일")
     import_.set_defaults(run=run_import)
 
     export = commands.add_parser("export", aliases=["내보내기"], parents=[common], help="거래를 CSV로 내보내기")
-    export.add_argument("--out", type=Path, default=Path("export.csv"), metavar="파일", help="만들 파일 (기본값: export.csv)")
-    export.add_argument("--month", type=month_or_now, metavar="YYYY-MM", help="내보낼 달")
+    export.add_argument("--out", type=Path, metavar="파일", help="만들 파일 (기본값: export-기간.csv)")
+    export.add_argument("--month", type=month_or_now, metavar="YYYY-MM", help="내보낼 달 (기간을 모두 비워 두면 물어봄)")
     export.add_argument("--from", dest="date_from", type=date_or_now, metavar="YYYY-MM-DD", help="이 날짜부터")
     export.add_argument("--to", dest="date_to", type=date_or_now, metavar="YYYY-MM-DD", help="이 날짜까지")
     export.set_defaults(run=run_export)

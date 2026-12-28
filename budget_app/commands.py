@@ -1,15 +1,19 @@
 """명령: 추가, 검색, 삭제 같은 명령 하나하나가 하는 일을 순서대로 적는다."""
 
 import argparse
+import os
 import sys
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import date, timedelta
+from pathlib import Path
 from typing import Any, TypeVar
 
 from .backup import create_backup, list_backups, restore_backup
 from .decorators import record_run
 from .errors import BudgetError
 from .formatter import (
+    file_table,
     format_rule,
     format_transaction,
     rule_table,
@@ -36,6 +40,7 @@ from .service import BudgetService
 
 PICK_LIMIT = 1000  # 고르기 화면에 한 번에 보여 줄 최대 건수
 SAVE = "저장"
+SKIP_SAME = "빼고 가져오기"
 EDIT_FIELDS = ("날짜", "타입", "카테고리", "금액", "메모", "태그", SAVE)
 RULE_FIELDS = ("타입", "카테고리", "금액", "며칠", "메모", "태그", SAVE)
 
@@ -197,21 +202,36 @@ def confirm_delete(count: int) -> None:
 @record_run
 def run_import(service: BudgetService, args: argparse.Namespace) -> None:
     path = args.source or args.file
+    skip_same = False
     if path is None:
-        raise BudgetError("가져올 CSV 파일을 적지 않았습니다.", "예: import --from import.csv")
-    imported, skipped = service.import_csv(path)
+        path = pick_csv()
+        same = service.count_same(path)
+        if same:
+            answer = ask_in_order({"same": lambda: choose(
+                f"이미 있는 내역과 똑같은 것이 {same}건 있습니다. ", (SKIP_SAME, "모두 가져오기")
+            )})
+            skip_same = answer["same"] == SKIP_SAME
+    imported, skipped = service.import_csv(path, skip_same)
     for reason in skipped:
         print(f"[건너뜀] {reason}")
     print(f"[완료] imported={imported}, skipped={len(skipped)}")
 
 
+def pick_csv() -> Path:
+    """지금 폴더에 있는 CSV 파일을 최신순으로 보여 주고 고르게 한다."""
+    if not can_use_menu():
+        raise BudgetError("가져올 CSV 파일을 적지 않았습니다.", "예: import --from import.csv")
+    paths = sorted(Path.cwd().glob("*.csv"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if not paths:
+        raise BudgetError(
+            f"이 폴더에 CSV 파일이 없습니다: {Path.cwd()}", "가져올 CSV 파일을 이 폴더에 넣어 주세요."
+        )
+    header, _, *rows = file_table(paths)
+    return paths[pick(rows, header=header)[0]]
+
+
 @record_run
 def run_export(service: BudgetService, args: argparse.Namespace) -> None:
-    if not (args.month or args.date_from or args.date_to):
-        raise BudgetError(
-            "내보낼 기간을 정하지 않았습니다.",
-            "예: export --out export.csv --month 2024-01 (또는 --from, --to)",
-        )
     starts = [args.date_from] if args.date_from else []
     ends = [args.date_to] if args.date_to else []
     if args.month:
@@ -220,8 +240,55 @@ def run_export(service: BudgetService, args: argparse.Namespace) -> None:
     condition = SearchFilter(
         date_from=max(starts, default=None), date_to=min(ends, default=None)
     )
-    count = service.export_csv(args.out, condition)
-    print(f"[완료] {args.out} ({count} records)")
+    name = args.month or "_".join(filter(None, (args.date_from, args.date_to)))
+    asked = not name
+    if asked:
+        if not can_use_menu():
+            raise BudgetError(
+                "내보낼 기간을 정하지 않았습니다.",
+                "예: export --out export.csv --month 2024-01 (또는 --from, --to)",
+            )
+        condition, name = ask_period()
+    path = args.out or Path(f"export-{name}.csv")
+    count = service.export_csv(path, condition)
+    print(f"[완료] {path} ({count} records)")
+    print(f"저장 위치: {path.resolve()}")
+    if asked:
+        offer_to_open(path)
+
+
+def ask_period() -> tuple[SearchFilter, str]:
+    """기간을 고르게 해서 (검색 조건, 파일 이름에 붙일 말)을 돌려준다."""
+    this_month = month_or_now("now")
+    last_day = date.fromisoformat(f"{this_month}-01") - timedelta(days=1)
+    months = {"이번 달": this_month, "지난달": last_day.isoformat()[:7]}
+    while True:
+        choices = (*months, "전체", "직접 입력")
+        period = ask_in_order({"period": lambda: choose("내보낼 기간: ", choices)})["period"]
+        if period == "전체":
+            return SearchFilter(), "all"
+        if period in months:
+            month = months[period]
+            return SearchFilter(date_from=f"{month}-01", date_to=f"{month}-31"), month
+        try:
+            start = ask_date("시작 날짜")
+            end = ask_date("끝 날짜")
+        except GoBack:
+            continue
+        return SearchFilter(date_from=start, date_to=end), f"{start}_{end}"
+
+
+def offer_to_open(path: Path) -> None:
+    """윈도우라면 만든 파일을 바로 열어 볼 수 있게 묻는다."""
+    if not hasattr(os, "startfile"):
+        return
+    try:
+        if choose("지금 열어 볼까요? ", ("열기", "나중에")) == "열기":
+            os.startfile(path.resolve())
+    except (Cancelled, GoBack):
+        pass  # 파일은 이미 만들어졌으니 그냥 끝낸다.
+    except OSError:
+        print("파일을 여는 프로그램을 찾지 못했습니다. 위 위치에서 직접 열어 주세요.")
 
 
 @record_run

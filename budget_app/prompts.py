@@ -45,8 +45,8 @@ def ask_showing_now(question: str, check: Callable[[str], str]) -> str:
     return ask(question, check_and_show)
 
 
-def ask_date() -> str:
-    return ask_showing_now("날짜(YYYY-MM-DD, 오늘은 now): ", date_or_now)
+def ask_date(name: str = "날짜") -> str:
+    return ask_showing_now(f"{name}(YYYY-MM-DD, 오늘은 now): ", date_or_now)
 
 
 def ask_month() -> str:

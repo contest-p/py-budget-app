@@ -1,6 +1,8 @@
 """포맷터: 데이터를 화면에 보일 글자로 바꾼다. 표의 줄 맞춤도 여기서 한다."""
 
 from collections.abc import Sequence
+from datetime import datetime
+from pathlib import Path
 
 from .menu import text_width
 from .models import MonthlySummary, RecurringRule, Transaction
@@ -38,6 +40,14 @@ def rule_table(rules: Sequence[RecurringRule]) -> list[str]:
         [[r.id, f"{r.day}일", r.type, r.category, f"{r.amount:,}", r.memo] for r in rules],
         right=["매달", "금액"],
     )
+
+
+def file_table(paths: Sequence[Path]) -> list[str]:
+    rows = [
+        [path.name, f"{datetime.fromtimestamp(path.stat().st_mtime):%Y-%m-%d %H:%M}"]
+        for path in paths
+    ]
+    return format_table(["파일", "만든 때"], rows)
 
 
 def format_transaction(t: Transaction, with_tags: bool = False) -> str:

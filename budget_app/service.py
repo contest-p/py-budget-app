@@ -3,6 +3,7 @@
 import heapq
 from collections import Counter
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 
 from .csv_io import read_rows, write_transactions
@@ -21,6 +22,8 @@ from .storage import BudgetStore, CategoryStore, RecurringStore, TransactionRepo
 
 RESERVED_NAMES = ("back", "cancel")
 
+Content = tuple[str, str, str, int, str, tuple[str, ...]]  # id를 뺀 거래 내용
+
 
 def _id_number(transaction: Transaction) -> int:
     return int(transaction.id.removeprefix("TX-"))
@@ -28,6 +31,10 @@ def _id_number(transaction: Transaction) -> int:
 
 def _newest_key(transaction: Transaction) -> tuple[str, int]:
     return transaction.date, _id_number(transaction)
+
+
+def _content(t: Transaction) -> Content:
+    return t.date, t.type, t.category, t.amount, t.memo, tuple(t.tags)
 
 
 class BudgetService:
@@ -112,27 +119,49 @@ class BudgetService:
         self._check_period(condition)
         return write_transactions(path, self.stream_matching(condition))
 
-    def import_csv(self, path: Path) -> tuple[int, list[str]]:
+    def import_csv(self, path: Path, skip_same: bool = False) -> tuple[int, list[str]]:
         """올바른 줄만 저장하고, (저장한 건수, 건너뛴 이유들)을 돌려준다."""
         number = self._last_number()
+        same = self._known_contents() if skip_same else set()
         added: list[Transaction] = []
         skipped: list[str] = []
+        for line, result in self._check_rows(path):
+            if isinstance(result, BudgetError):
+                skipped.append(f"{line}번째 줄: {result.reason}")
+            elif _content(result) in same:
+                skipped.append(f"{line}번째 줄: 이미 있는 내역입니다.")
+            else:
+                added.append(replace(result, id=f"TX-{number + len(added) + 1:06d}"))
+        if added:
+            self.transactions.add_many(added)
+        return len(added), skipped
+
+    def count_same(self, path: Path) -> int:
+        """CSV 안에 이미 저장된 거래와 내용이 똑같은 줄이 몇 개인지 센다."""
+        known = self._known_contents()
+        return sum(
+            1 for _, result in self._check_rows(path)
+            if isinstance(result, Transaction) and _content(result) in known
+        )
+
+    def _known_contents(self) -> set[Content]:
+        return {_content(transaction) for transaction in self.transactions.stream()}
+
+    def _check_rows(self, path: Path) -> Iterator[tuple[int, Transaction | BudgetError]]:
+        """CSV를 한 줄씩 검사해서 거래 또는 오류로 건네준다. id는 저장할 때 붙인다."""
         for line, row in read_rows(path):
             try:
-                added.append(Transaction(
-                    id=f"TX-{number + len(added) + 1:06d}",
+                yield line, Transaction(
+                    id="",
                     type=parse_type(row["type"]),
                     date=parse_date(row["date"]),
                     amount=parse_amount(row["amount"]),
                     category=self.check_category(row["category"]),
                     memo=row["memo"].strip(),
                     tags=parse_tags(row["tags"]),
-                ))
+                )
             except BudgetError as error:
-                skipped.append(f"{line}번째 줄: {error.reason}")
-        if added:
-            self.transactions.add_many(added)
-        return len(added), skipped
+                yield line, error
 
     def summarize(self, month: str, top: int) -> MonthlySummary:
         """장부를 한 줄씩 넘기며 합계만 더해 간다."""

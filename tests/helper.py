@@ -1,9 +1,11 @@
 """테스트가 함께 쓰는 도구: 임시 폴더에서 프로그램을 실제로 실행한다."""
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -14,7 +16,8 @@ class AppTestCase(unittest.TestCase):
     def setUp(self) -> None:
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.data = Path(temp.name) / "data"
+        self.folder = Path(temp.name)
+        self.data = self.folder / "data"
 
     def run_app(self, *args: str, typed: str = "") -> subprocess.CompletedProcess[str]:
         return subprocess.run(
@@ -59,3 +62,29 @@ class SampleTestCase(AppTestCase):
         self.assertIn("[힌트]", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
         return result.stderr
+
+    def play(self, command: str, *keys: str) -> str:
+        """가짜 화면에서 키를 하나씩 눌러 보고, 화면에 나온 글자를 돌려준다(맥/리눅스)."""
+        import pty
+        import select
+        pid, fd = pty.fork()
+        if pid == 0:
+            os.chdir(self.folder)
+            os.environ["PYTHONPATH"] = str(ROOT)
+            os.execv(sys.executable, [sys.executable, "-m", "budget_app", command,
+                                      "--data-dir", str(self.data)])
+        screen = b""
+        deadline = time.monotonic() + 15
+        pending = list(keys)
+        try:
+            while time.monotonic() < deadline:
+                if select.select([fd], [], [], 0.15)[0]:
+                    screen += os.read(fd, 65536)
+                elif pending and screen:
+                    os.write(fd, pending.pop(0).encode())
+        except OSError:
+            pass  # 프로그램이 끝나 화면이 닫혔다.
+        else:
+            os.kill(pid, 9)
+        self.status = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+        return screen.decode("utf-8", "replace")
