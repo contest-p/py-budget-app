@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .errors import BudgetError
-from .models import Transaction
+from .models import RecurringRule, Transaction
 
 DEFAULT_CATEGORIES = ("food", "transport", "rent", "salary", "etc")
 
@@ -102,8 +102,9 @@ class TransactionRepository:
             (changed if t.id == changed.id else t).to_dict() for t in self.stream()
         )
 
-    def delete(self, id: str) -> None:
-        self._file.rewrite(t.to_dict() for t in self.stream() if t.id != id)
+    def delete(self, ids: set[str]) -> None:
+        """여러 건이어도 파일은 한 번만 바꾼다."""
+        self._file.rewrite(t.to_dict() for t in self.stream() if t.id not in ids)
 
 
 class CategoryStore:
@@ -112,7 +113,7 @@ class CategoryStore:
     def __init__(self, data_dir: Path) -> None:
         self._file = JsonlFile(data_dir / "categories.jsonl")
         self._file.create_if_missing()
-        if not self.names():
+        if self._file.path.stat().st_size == 0:
             for name in DEFAULT_CATEGORIES:
                 self._file.append({"name": name})
 
@@ -146,3 +147,28 @@ class BudgetStore:
     def set(self, month: str, amount: int) -> None:
         budgets = {**self.all(), month: amount}
         self._file.rewrite({"month": m, "amount": a} for m, a in sorted(budgets.items()))
+
+
+class RecurringStore:
+    """반복 내역 보관함 (recurring.jsonl)."""
+
+    def __init__(self, data_dir: Path) -> None:
+        self._file = JsonlFile(data_dir / "recurring.jsonl")
+        self._file.create_if_missing()
+
+    def all(self) -> list[RecurringRule]:
+        try:
+            return [RecurringRule.from_dict(row) for row in self._file.read()]
+        except (KeyError, ValueError):
+            raise self._file.broken_line() from None
+
+    def add(self, rule: RecurringRule) -> None:
+        self._file.append(rule.to_dict())
+
+    def delete(self, ids: set[str]) -> None:
+        self._file.rewrite([rule.to_dict() for rule in self.all() if rule.id not in ids])
+
+    def update(self, changed: RecurringRule) -> None:
+        self._file.rewrite(
+            [(changed if rule.id == changed.id else rule).to_dict() for rule in self.all()]
+        )

@@ -47,7 +47,7 @@ class Step3Test(SampleTestCase):
         before = self.saved()
         repository = TransactionRepository(self.data)
         with patch("os.replace", side_effect=OSError("꺼짐")), self.assertRaises(OSError):
-            repository.delete("TX-000001")
+            repository.delete({"TX-000001"})
         with patch("json.dumps", side_effect=OSError("꺼짐")), self.assertRaises(OSError):
             repository.update(Transaction("TX-000001", "income", "2024-01-01", 1, "etc"))
         self.assertEqual(self.saved(), before)

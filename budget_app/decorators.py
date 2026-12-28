@@ -23,7 +23,7 @@ def handle_errors(function: Callable[..., int]) -> Callable[..., int]:
         try:
             return function(*args, **kwargs)
         except Cancelled:
-            print("[취소] 아무것도 저장하지 않았습니다.")
+            print("[취소] 아무것도 바꾸지 않았습니다.")
             return 0
         except BudgetError as error:
             print_error(error)

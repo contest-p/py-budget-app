@@ -1,4 +1,35 @@
 {"id": "TX-000001", "type": "expense", "date": "2026-12-28", "amount": 5000, "category": "food", "memo": "실험용", "tags": []}
 {"id": "TX-000002", "type": "income", "date": "2026-12-28", "amount": 5000, "category": "food", "memo": "실험용", "tags": []}
 {"id": "TX-000003", "type": "income", "date": "2026-12-28", "amount": 1500, "category": "food", "memo": "실험용", "tags": []}
-{"id": "TX-000004", "type": "income", "date": "2026-12-28", "amount": 222, "category": "ㅎㅇ실험", "memo": "실험", "tags": []}
+{"id": "TX-000004", "type": "expense", "date": "2026-12-28", "amount": 5000, "category": "rent", "memo": "", "tags": []}
+{"id": "TX-000005", "type": "income", "date": "2026-12-02", "amount": 2222, "category": "food", "memo": "실험 2", "tags": [], "made_by": "R-001@2026-12"}
+{"id": "TX-000006", "type": "income", "date": "2026-12-01", "amount": 300000, "category": "salary", "memo": "이번 달 용돈", "tags": ["가데이터"]}
+{"id": "TX-000007", "type": "expense", "date": "2026-12-01", "amount": 55000, "category": "transport", "memo": "교통카드 충전", "tags": ["가데이터"]}
+{"id": "TX-000008", "type": "expense", "date": "2026-12-02", "amount": 8500, "category": "food", "memo": "점심 김치찌개", "tags": ["가데이터", "점심"]}
+{"id": "TX-000009", "type": "expense", "date": "2026-12-03", "amount": 4500, "category": "food", "memo": "아메리카노", "tags": ["가데이터", "카페"]}
+{"id": "TX-000010", "type": "expense", "date": "2026-12-04", "amount": 12900, "category": "etc", "memo": "휴대폰 케이스", "tags": ["가데이터", "쇼핑"]}
+{"id": "TX-000011", "type": "income", "date": "2026-12-05", "amount": 120000, "category": "salary", "memo": "주말 알바비", "tags": ["가데이터", "알바"]}
+{"id": "TX-000012", "type": "expense", "date": "2026-12-05", "amount": 18000, "category": "food", "memo": "친구랑 치킨", "tags": ["가데이터", "친구"]}
+{"id": "TX-000013", "type": "expense", "date": "2026-12-06", "amount": 15000, "category": "etc", "memo": "영화 관람", "tags": ["가데이터", "취미"]}
+{"id": "TX-000014", "type": "expense", "date": "2026-12-07", "amount": 9000, "category": "food", "memo": "점심 돈가스", "tags": ["가데이터", "점심"]}
+{"id": "TX-000015", "type": "expense", "date": "2026-12-08", "amount": 3200, "category": "food", "memo": "편의점 간식", "tags": ["가데이터", "간식"]}
+{"id": "TX-000016", "type": "expense", "date": "2026-12-10", "amount": 100000, "category": "rent", "memo": "관리비 보탬", "tags": ["가데이터"]}
+{"id": "TX-000017", "type": "expense", "date": "2026-12-10", "amount": 33000, "category": "etc", "memo": "휴대폰 요금", "tags": ["가데이터", "통신"]}
+{"id": "TX-000018", "type": "expense", "date": "2026-12-11", "amount": 7500, "category": "food", "memo": "점심 국밥", "tags": ["가데이터", "점심"]}
+{"id": "TX-000019", "type": "income", "date": "2026-12-12", "amount": 120000, "category": "salary", "memo": "주말 알바비", "tags": ["가데이터", "알바"]}
+{"id": "TX-000020", "type": "expense", "date": "2026-12-13", "amount": 12400, "category": "transport", "memo": "택시비", "tags": ["가데이터"]}
+{"id": "TX-000021", "type": "expense", "date": "2026-12-14", "amount": 5500, "category": "food", "memo": "카페라떼", "tags": ["가데이터", "카페"]}
+{"id": "TX-000022", "type": "expense", "date": "2026-12-15", "amount": 17000, "category": "etc", "memo": "파이썬 책", "tags": ["가데이터", "공부"]}
+{"id": "TX-000023", "type": "expense", "date": "2026-12-16", "amount": 9500, "category": "food", "memo": "점심 제육볶음", "tags": ["가데이터", "점심"]}
+{"id": "TX-000024", "type": "income", "date": "2026-12-17", "amount": 25000, "category": "etc", "memo": "중고 책 판매", "tags": ["가데이터", "중고"]}
+{"id": "TX-000025", "type": "expense", "date": "2026-12-18", "amount": 4000, "category": "food", "memo": "붕어빵", "tags": ["가데이터", "간식"]}
+{"id": "TX-000026", "type": "income", "date": "2026-12-19", "amount": 120000, "category": "salary", "memo": "주말 알바비", "tags": ["가데이터", "알바"]}
+{"id": "TX-000027", "type": "expense", "date": "2026-12-20", "amount": 22000, "category": "food", "memo": "삼겹살", "tags": ["가데이터", "친구"]}
+{"id": "TX-000028", "type": "expense", "date": "2026-12-21", "amount": 8600, "category": "transport", "memo": "시외버스", "tags": ["가데이터"]}
+{"id": "TX-000029", "type": "expense", "date": "2026-12-22", "amount": 8000, "category": "food", "memo": "점심 비빔밥", "tags": ["가데이터", "점심"]}
+{"id": "TX-000030", "type": "expense", "date": "2026-12-23", "amount": 20000, "category": "etc", "memo": "크리스마스 선물", "tags": ["가데이터", "선물"]}
+{"id": "TX-000031", "type": "expense", "date": "2026-12-24", "amount": 28000, "category": "food", "memo": "케이크", "tags": ["가데이터", "크리스마스"]}
+{"id": "TX-000032", "type": "income", "date": "2026-12-25", "amount": 50000, "category": "etc", "memo": "크리스마스 용돈", "tags": ["가데이터", "크리스마스"]}
+{"id": "TX-000033", "type": "expense", "date": "2026-12-26", "amount": 6500, "category": "food", "memo": "떡볶이", "tags": ["가데이터", "간식"]}
+{"id": "TX-000034", "type": "expense", "date": "2026-12-27", "amount": 10000, "category": "transport", "memo": "교통카드 추가 충전", "tags": ["가데이터"]}
+{"id": "TX-000035", "type": "expense", "date": "2026-12-28", "amount": 8900, "category": "food", "memo": "점심 냉면", "tags": ["가데이터", "점심"]}

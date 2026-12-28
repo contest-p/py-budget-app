@@ -9,6 +9,7 @@ from .csv_io import read_rows, write_transactions
 from .errors import BudgetError
 from .models import (
     MonthlySummary,
+    RecurringRule,
     SearchFilter,
     Transaction,
     parse_amount,
@@ -16,7 +17,7 @@ from .models import (
     parse_tags,
     parse_type,
 )
-from .storage import BudgetStore, CategoryStore, TransactionRepository
+from .storage import BudgetStore, CategoryStore, RecurringStore, TransactionRepository
 
 RESERVED_NAMES = ("back", "cancel")
 
@@ -34,6 +35,7 @@ class BudgetService:
         self.transactions = TransactionRepository(data_dir)
         self.categories = CategoryStore(data_dir)
         self.budgets = BudgetStore(data_dir)
+        self.rules = RecurringStore(data_dir)
 
     def check_category(self, text: str) -> str:
         name = text.strip()
@@ -103,10 +105,8 @@ class BudgetService:
         self.get_transaction(changed.id)
         self.transactions.update(changed)
 
-    def delete_transaction(self, id: str) -> Transaction:
-        transaction = self.get_transaction(id)
-        self.transactions.delete(id)
-        return transaction
+    def delete_transactions(self, transactions: list[Transaction]) -> None:
+        self.transactions.delete({t.id for t in transactions})
 
     def export_csv(self, path: Path, condition: SearchFilter) -> int:
         self._check_period(condition)
@@ -155,6 +155,14 @@ class BudgetService:
             budget=self.budgets.all().get(month),
         )
 
+    def daily_expenses(self, month: str) -> list[tuple[str, int]]:
+        """날짜별 지출 합계를 날짜 순서로 돌려준다. 지출이 없는 날은 빠진다."""
+        days: Counter[str] = Counter()
+        for transaction in self.transactions.stream():
+            if transaction.date.startswith(month) and transaction.type == "expense":
+                days[transaction.date] += transaction.amount
+        return sorted(days.items())
+
     def add_category(self, text: str) -> str:
         name = text.strip()
         if not name or not name.isprintable():
@@ -176,6 +184,12 @@ class BudgetService:
                 f"{name} 카테고리를 쓰는 거래가 {used}건 있어 삭제할 수 없습니다.",
                 "그 거래의 카테고리를 먼저 바꾸거나 거래를 삭제해 주세요.",
             )
+        rules = [rule.id for rule in self.rules.all() if rule.category == name]
+        if rules:
+            raise BudgetError(
+                f"{name} 카테고리를 쓰는 반복 내역이 있어 삭제할 수 없습니다: {', '.join(rules)}",
+                "그 반복 내역을 먼저 삭제해 주세요.",
+            )
         if len(self.categories.names()) == 1:
             raise BudgetError(
                 "마지막 남은 카테고리는 삭제할 수 없습니다.", "다른 카테고리를 먼저 추가해 주세요."
@@ -188,3 +202,48 @@ class BudgetService:
 
     def _next_id(self) -> str:
         return f"TX-{self._last_number() + 1:06d}"
+
+    def get_rule(self, id: str) -> RecurringRule:
+        for rule in self.rules.all():
+            if rule.id == id:
+                return rule
+        raise BudgetError(f"없는 반복 내역입니다: {id}", "recurring list 명령으로 id를 확인해 주세요.")
+
+    def add_rule(
+        self, type: str, category: str, amount: int, day: int, memo: str, tags: list[str]
+    ) -> RecurringRule:
+        # 지운 규칙의 번호를 다시 쓰면 예전에 만든 거래와 헷갈리므로 거래의 출처까지 살펴본다.
+        used = [rule.id for rule in self.rules.all()]
+        used += [t.made_by.split("@")[0] for t in self.transactions.stream() if t.made_by]
+        number = max((int(id.removeprefix("R-")) for id in used), default=0) + 1
+        rule = RecurringRule(f"R-{number:03d}", type, category, amount, day, memo, tags)
+        self.rules.add(rule)
+        return rule
+
+    def apply_rules(self, month: str) -> tuple[list[Transaction], list[str]]:
+        """그 달의 거래를 만든다. 이미 만든 것은 건너뛰어 두 번 생기지 않게 한다."""
+        done = {t.made_by for t in self.transactions.stream() if t.made_by}
+        names = self.categories.names()
+        number = self._last_number()
+        created: list[Transaction] = []
+        skipped: list[str] = []
+        for rule in self.rules.all():
+            source = f"{rule.id}@{month}"
+            if source in done:
+                skipped.append(f"{rule.id}: {month} 거래를 이미 만들었습니다.")
+            elif rule.category not in names:
+                skipped.append(f"{rule.id}: 카테고리 {rule.category}이(가) 없습니다.")
+            else:
+                created.append(Transaction(
+                    id=f"TX-{number + len(created) + 1:06d}",
+                    type=rule.type,
+                    date=rule.date_in(month),
+                    amount=rule.amount,
+                    category=rule.category,
+                    memo=rule.memo,
+                    tags=rule.tags,
+                    made_by=source,
+                ))
+        if created:
+            self.transactions.add_many(created)
+        return created, skipped

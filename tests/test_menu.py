@@ -7,7 +7,7 @@ from datetime import date
 from io import StringIO
 from unittest.mock import Mock, patch
 
-from budget_app import cli, menu
+from budget_app import menu, prompts
 from budget_app.menu import BACKSPACE, ENTER, IGNORED, NEXT, PREVIOUS, Cancelled, GoBack
 
 FOODS = ("food", "transport", "rent", "salary", "etc")
@@ -72,7 +72,7 @@ class MenuTest(unittest.TestCase):
     def test_now_means_today(self) -> None:
         for word in ("now", " NOW ", "오늘"):
             with patch("builtins.input", return_value=word), redirect_stdout(StringIO()):
-                self.assertEqual(cli.ask_date(), date.today().isoformat())
+                self.assertEqual(prompts.ask_date(), date.today().isoformat())
 
 
 if __name__ == "__main__":

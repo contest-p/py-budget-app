@@ -52,7 +52,7 @@ def read_text(question: str) -> str:
                 break
             if key == BACKSPACE and text:
                 # 지울 글자의 너비만큼 뒤로 가서 빈칸으로 덮는다.
-                width = _width(text[-1])
+                width = text_width(text[-1])
                 print("\b" * width + " " * width + "\b" * width, end="", flush=True)
                 text = text[:-1]
             elif len(key) == 1 and key.isprintable():
@@ -81,7 +81,7 @@ def choose(question: str, choices: Sequence[str], start: int = 0) -> str:
         while True:
             line = _draw(question, choices, index, typed)
             print("\r" + " " * drawn + "\r" + line, end="", flush=True)
-            drawn = _width(line)
+            drawn = text_width(line)
             key = read_key()
             matches = _starting_with(choices, typed)
             if key == ENTER:
@@ -114,13 +114,19 @@ def _draw(question: str, choices: Sequence[str], index: int, typed: str) -> str:
     line = question + " ".join(
         f"[{name}]" if i == index else f" {name} " for i, name in enumerate(choices)
     ) + ending
-    if _width(line) < shutil.get_terminal_size().columns:
+    if text_width(line) < screen_size()[0]:
         return line
     # 보기가 많아 한 줄을 넘으면 지금 고른 것만 보여 준다.
     return f"{question}[{choices[index]}] {index + 1}/{len(choices)}{ending}"
 
 
-def _width(text: str) -> int:
+def screen_size() -> tuple[int, int]:
+    """화면의 (칸 수, 줄 수). 알 수 없으면 흔한 크기인 80칸 24줄로 본다."""
+    size = shutil.get_terminal_size()
+    return size.columns or 80, size.lines or 24
+
+
+def text_width(text: str) -> int:
     """한글은 화면에서 두 칸을 차지한다."""
     return sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in text)
 

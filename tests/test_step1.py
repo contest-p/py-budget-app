@@ -9,8 +9,8 @@ class Step1Test(AppTestCase):
     def test_add_is_kept_after_exit(self) -> None:
         self.assertIn("[저장 완료] id=TX-000001", self.add("2024-01-15", "점심").stdout)
         self.assertEqual(
-            self.run_app("list").stdout.strip(),
-            "TX-000001 | 2024-01-15 | expense | food | 15000 | 점심",
+            self.rows("list"),
+            ["TX-000001 | 2024-01-15 | expense | food     | 15,000 | 점심 | meal"],
         )
 
     def test_korean_short_commands(self) -> None:
@@ -25,20 +25,20 @@ class Step1Test(AppTestCase):
         result = self.run_app("add", typed="2024-01-15\nexpense\nfood\n500\nCANCEL\n")
         self.assertEqual(result.returncode, 0)
         self.assertIn("[취소]", result.stdout)
-        self.assertEqual(self.run_app("list").stdout.strip(),
-                         "TX-000001 | 2024-01-16 | expense | food | 500 |")
+        self.assertEqual(self.rows("list"),
+                         ["TX-000001 | 2024-01-16 | expense | food     |  500 |"])
 
-    def test_three_files_are_created(self) -> None:
+    def test_data_files_are_created(self) -> None:
         self.assertEqual(self.run_app("list").returncode, 0)
         self.assertEqual(
             sorted(p.name for p in self.data.glob("*.jsonl")),
-            ["budgets.jsonl", "categories.jsonl", "transactions.jsonl"],
+            ["budgets.jsonl", "categories.jsonl", "recurring.jsonl", "transactions.jsonl"],
         )
 
     def test_list_is_newest_first_with_limit(self) -> None:
         for day in ("2024-01-10", "2024-03-01", "2024-02-01", "2024-03-01"):
             self.add(day)
-        lines = self.run_app("list", "--limit", "3").stdout.splitlines()
+        lines = self.rows("list", "--limit", "3")
         self.assertEqual([line[:9] for line in lines], ["TX-000004", "TX-000002", "TX-000003"])
 
     def test_wrong_input_is_asked_again(self) -> None:
@@ -69,7 +69,7 @@ class Step1Test(AppTestCase):
         path = self.data / "transactions.jsonl"
         path.write_text(path.read_text("utf-8").rstrip("\n"), "utf-8")
         self.add("2024-01-16")
-        self.assertEqual(len(self.run_app("list").stdout.splitlines()), 2)
+        self.assertEqual(len(self.rows("list")), 2)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 """모델: 거래 한 건이 어떤 칸으로 이루어지는지, 각 칸에 무엇이 들어갈 수 있는지 정한다."""
 
 import re
+from calendar import monthrange
 from dataclasses import asdict, dataclass, field
 from datetime import date
 from typing import Any
@@ -21,9 +22,13 @@ class Transaction:
     category: str
     memo: str = ""
     tags: list[str] = field(default_factory=list)
+    made_by: str = ""  # 반복 내역이 만든 거래라면 "R-001@2024-01"처럼 출처를 남긴다.
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        row = asdict(self)
+        if not self.made_by:
+            del row["made_by"]
+        return row
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Transaction":
@@ -43,7 +48,50 @@ class Transaction:
             category=data["category"],
             memo=data.get("memo", ""),
             tags=data.get("tags", []),
+            made_by=data.get("made_by", ""),
         )
+
+
+@dataclass
+class RecurringRule:
+    """매달 반복되는 내역 하나. 예: 매달 25일 월급"""
+
+    id: str
+    type: str
+    category: str
+    amount: int
+    day: int
+    memo: str = ""
+    tags: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "RecurringRule":
+        if not (
+            re.fullmatch(r"R-[0-9]+", str(data["id"]))
+            and data["type"] in TRANSACTION_TYPES
+            and isinstance(data["amount"], int)
+            and isinstance(data["category"], str)
+            and isinstance(data["day"], int)
+            and 1 <= data["day"] <= 31
+        ):
+            raise ValueError("반복 내역 형식이 아닙니다.")
+        return cls(
+            id=data["id"],
+            type=data["type"],
+            category=data["category"],
+            amount=data["amount"],
+            day=data["day"],
+            memo=data.get("memo", ""),
+            tags=data.get("tags", []),
+        )
+
+    def date_in(self, month: str) -> str:
+        """그 달의 날짜를 만든다. 31일이 없는 달이면 그 달의 마지막 날로 한다."""
+        last_day = monthrange(int(month[:4]), int(month[5:]))[1]
+        return f"{month}-{min(self.day, last_day):02d}"
 
 
 @dataclass
@@ -117,6 +165,20 @@ def parse_id(text: str) -> str:
     if not match:
         raise BudgetError("거래 id 형식이 올바르지 않습니다.", "예: TX-000004 또는 4 (list로 확인)")
     return f"TX-{int(match[1]):06d}"
+
+
+def parse_rule_id(text: str) -> str:
+    match = re.fullmatch(r"(?:R-)?([0-9]{1,9})", text.strip().upper())
+    if not match:
+        raise BudgetError("반복 id 형식이 올바르지 않습니다.", "예: R-001 또는 1 (recurring list로 확인)")
+    return f"R-{int(match[1]):03d}"
+
+
+def parse_day(text: str) -> int:
+    text = text.strip()
+    if not re.fullmatch(r"[0-9]{1,2}", text) or not 1 <= int(text) <= 31:
+        raise BudgetError("날짜는 1부터 31 사이여야 합니다.", "예: 25 (31일이 없는 달은 마지막 날로 합니다)")
+    return int(text)
 
 
 def parse_type(text: str) -> str:

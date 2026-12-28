@@ -23,6 +23,11 @@ class AppTestCase(unittest.TestCase):
             input=typed, capture_output=True, encoding="utf-8", cwd=ROOT,
         )
 
+    def rows(self, *args: str) -> list[str]:
+        """표에서 제목 줄을 뺀 거래 줄만 돌려준다."""
+        lines = self.run_app(*args).stdout.splitlines()
+        return [line for line in lines if line.startswith("TX-")]
+
     def add(self, day: str, memo: str = "") -> subprocess.CompletedProcess[str]:
         return self.run_app("add", typed=f"{day}\nexpense\nfood\n15000\n{memo}\nmeal\n")
 
